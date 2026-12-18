@@ -140,11 +140,12 @@ h1{margin:0 0 16px;font-size:20px;letter-spacing:.08em}
           var res = await fetch(url);
           if (res.ok) return await res.blob();
           lastErr = new Error('HTTP ' + res.status + ' for ' + spec.file);
-          if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) break;
+          var retryable = res.status === 403 || res.status === 408 || res.status === 429 || res.status >= 500;
+          if (!retryable) break;
         } catch (e) {
           lastErr = e;
         }
-        await new Promise(function (resolve) { setTimeout(resolve, 400 * (attempt + 1)); });
+        if (attempt < 3) await new Promise(function (resolve) { setTimeout(resolve, 400 * (attempt + 1)); });
       }
       throw lastErr || new Error('Failed to load ' + spec.file);
     }, 'Loading', 4);
