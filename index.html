@@ -102,6 +102,7 @@ h1{margin:0 0 16px;font-size:20px;letter-spacing:.08em}
     // This also keeps the loader page small if the browser keeps it in bfcache.
     for (var p = 0; p < parts.length; p++) parts[p] = null;
     parts.length = 0;
+    try { pickerEl.value = ''; } catch (e) {}
     var url = URL.createObjectURL(blob);
     blob = null;
     location.replace(url);
