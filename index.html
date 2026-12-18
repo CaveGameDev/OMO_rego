@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMORI - split loader</title>
+<style>
+html,body{margin:0;padding:0;background:#000;color:#fff;font-family:monospace}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center}
+#panel{width:min(720px,92vw);padding:24px;border:1px solid #333;background:#0b0b0b}
+h1{margin:0 0 16px;font-size:20px;letter-spacing:.08em}
+#status{min-height:22px;margin-bottom:12px;line-height:1.4}
+#bar{height:10px;border:1px solid #444;background:#111;margin-bottom:8px}
+#fill{height:100%;width:0;background:#fff;transition:width .15s linear}
+#details{font-size:12px;color:#aaa;margin-bottom:16px}
+#manual{margin-top:16px;border-top:1px solid #333;padding-top:16px;font-size:13px;line-height:1.5}
+#manual[hidden]{display:none}
+#manual code{color:#fff}
+#picker{margin:10px 0;color:#fff}
+#pickHint{color:#aaa}
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>OMORI</h1>
+  <div id="status">Preparing...</div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="details"></div>
+  <div id="manual" hidden>
+    <p id="manualNote"></p>
+    <p id="pickHint">Select all 32 files from <code>parts/</code>, or drag them here.</p>
+    <input id="picker" type="file" multiple accept=".gz,application/gzip">
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var MANIFEST = {"totalBytes":332028135,"parts":[{"file":"parts/og_part_00.html.gz","bytes":10485760,"sha256":"e80c2abe2e856f5bac4166c28af6956d425dc14f33f80c72d9955c59a205d219"},{"file":"parts/og_part_01.html.gz","bytes":10485760,"sha256":"9020ad5ae2285536f1c8e82a3f6256dcaed819f233c7ddf58a449d7425d92283"},{"file":"parts/og_part_02.html.gz","bytes":10485760,"sha256":"a669aa8ce7ad3cb1499c7a8b748e33f2c4ffaa439507b9dbb418a8e895fd96ef"},{"file":"parts/og_part_03.html.gz","bytes":10485760,"sha256":"8f9f5e02c3aade5668346292ead08e37422eeba19a1760d84ec3d315a75ecd07"},{"file":"parts/og_part_04.html.gz","bytes":10485760,"sha256":"185afd51c14e09cd76369e39d1e89155a9c36f53471b2f1fd6a7b710199dcd7d"},{"file":"parts/og_part_05.html.gz","bytes":10485760,"sha256":"10537f210c0dedc0d4986a46f7cac4b685286a1673712ac24331af2eef7b6a68"},{"file":"parts/og_part_06.html.gz","bytes":10485760,"sha256":"c4e7744cc7289536e6b5aed94915f3f8b046adb06a6e991af4ec726771bde582"},{"file":"parts/og_part_07.html.gz","bytes":10485760,"sha256":"b2afb8a1d960749814d7ffb6d62edcb07fa75ee6b3956a9deefe0e432e3a5f5b"},{"file":"parts/og_part_08.html.gz","bytes":10485760,"sha256":"d47ecd8cfe26d63922ccb7e41ff137832945b6ef2561b9b7c961a41214df3c4f"},{"file":"parts/og_part_09.html.gz","bytes":10485760,"sha256":"823cfa07a29e61e4633f145d2c742865566deaed909e3cd7ee7d43c0d712ad71"},{"file":"parts/og_part_10.html.gz","bytes":10485760,"sha256":"b17bb7307ef27eb0833eabc6e5b704a8873a9ebb7c342930e910f1c7bb88c64a"},{"file":"parts/og_part_11.html.gz","bytes":10485760,"sha256":"8d66a3fe2df72b122fe40243a3a31005f29dabf4471ac326a99531f11493f761"},{"file":"parts/og_part_12.html.gz","bytes":10485760,"sha256":"81fb0393a78bc3f3e04079a1de14522314995dca67f72fd210d99b71007f06dd"},{"file":"parts/og_part_13.html.gz","bytes":10485760,"sha256":"de3ca27573f9c18324afdfc2cb42f76c4114931e1a30f5d71b9da6402f2ce637"},{"file":"parts/og_part_14.html.gz","bytes":10485760,"sha256":"00d72ead48aa6a140e36420d660423c90290b561f890e12757d8d724380662ca"},{"file":"parts/og_part_15.html.gz","bytes":10485760,"sha256":"aa5f642c3b850ebb0e88ea754b998f400345a4e2eb05213ea57d4c72096c3c8c"},{"file":"parts/og_part_16.html.gz","bytes":10485760,"sha256":"98f4897cdd5affd8d7c219e1f712d231773c4a09d71a301d945cc65fc1466445"},{"file":"parts/og_part_17.html.gz","bytes":10485760,"sha256":"c263926a6e2791cbd80e3f9fb3d144cbe133195674e0fd42c9b09d5626e6e5f6"},{"file":"parts/og_part_18.html.gz","bytes":10485760,"sha256":"2637fa8a594f9c1b76e59e477269296e6273577332310865fe046a22d10895fd"},{"file":"parts/og_part_19.html.gz","bytes":10485760,"sha256":"7f4979f0fa174bbc2c958fbfdd95e9be4d1a44c53e409db698b8b560a465b639"},{"file":"parts/og_part_20.html.gz","bytes":10485760,"sha256":"291d661c75e5a2e625ea136797360981ee5d6674db799835e00ac6a09d0938fb"},{"file":"parts/og_part_21.html.gz","bytes":10485760,"sha256":"793d7f20b7cf57f502a5230625ecf7a1011d8904eb3d1a6f791ea07a61d33332"},{"file":"parts/og_part_22.html.gz","bytes":10485760,"sha256":"9e111cb2a4ec3c999d8372c9c9af0cab22c120a5d264972fd050cc8f4820134c"},{"file":"parts/og_part_23.html.gz","bytes":10485760,"sha256":"6c2ef15cacde4a97405612d3af54aff76291cccd684a9bdbf60b74aee1f21d58"},{"file":"parts/og_part_24.html.gz","bytes":10485760,"sha256":"7070025843766e8c7381ccda6449ab20fd33e23cb7b21597632e40343a7c7704"},{"file":"parts/og_part_25.html.gz","bytes":10485760,"sha256":"67830d3a9919f24d96e5bf3ccba0f994a3134b3d7822d74400e1a62d842ca1c9"},{"file":"parts/og_part_26.html.gz","bytes":10485760,"sha256":"885cf46615b7099b83525eb5bd8477efab28d992f3b743714615424e3c724564"},{"file":"parts/og_part_27.html.gz","bytes":10485760,"sha256":"4ae5df3189a4710d6ab718f62bcfbe3b02cfdbd5100a32671df1bbf7ac822c45"},{"file":"parts/og_part_28.html.gz","bytes":10485760,"sha256":"ff16bc83994fb9fe525b5a457db742b9d375a42f61b9a0842cf9d66e6cd98204"},{"file":"parts/og_part_29.html.gz","bytes":10485760,"sha256":"c0c546e090895aa55996e816d7057bb7c0bdffd0c7eb4c34509e99b7194ca603"},{"file":"parts/og_part_30.html.gz","bytes":10485760,"sha256":"83a930e843bbe7c6af4597171e6e0d96c3b5fe74ab9a49b17ce9f14ec997515b"},{"file":"parts/og_part_31.html.gz","bytes":6969575,"sha256":"4f7fc3da01caba31b33333a97bb6b63eede7e83527f3d18ccb47c30a9043a395"}]};
+  var statusEl = document.getElementById('status');
+  var fillEl = document.getElementById('fill');
+  var detailsEl = document.getElementById('details');
+  var manualEl = document.getElementById('manual');
+  var noteEl = document.getElementById('manualNote');
+  var pickerEl = document.getElementById('picker');
+  var booting = false;
+
+  function setStatus(t) { statusEl.textContent = t; }
+  function setProgress(done, total) {
+    var pct = total ? Math.round(done * 100 / total) : 0;
+    fillEl.style.width = pct + '%';
+    detailsEl.textContent = done + ' / ' + total + ' chunks (' + pct + '%)';
+  }
+  function showManual(msg) {
+    if (msg) { noteEl.textContent = msg; setStatus(msg); }
+    manualEl.hidden = false;
+  }
+  async function decodeChunk(blob, expectedBytes, name) {
+    var packed = new Uint8Array(await blob.arrayBuffer());
+    // A host may send Content-Encoding: gzip for .gz files; the browser then
+    // already hands us the raw chunk bytes. Only gunzip when the gzip magic
+    // bytes are present.
+    if (packed.length >= 2 && packed[0] === 0x1f && packed[1] === 0x8b) {
+      if (typeof DecompressionStream !== 'function') {
+        throw new Error('This browser has no DecompressionStream(gzip). Use a newer Chrome, Edge, Firefox or Safari.');
+      }
+      var stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+      var buf = await new Response(stream).arrayBuffer();
+      if (expectedBytes && buf.byteLength !== expectedBytes) {
+        throw new Error(name + ': expected ' + expectedBytes + ' bytes after gunzip, got ' + buf.byteLength);
+      }
+      return new Uint8Array(buf);
+    }
+    if (expectedBytes && packed.length === expectedBytes) return packed;
+    throw new Error(name + ': not gzip data (' + packed.length + ' bytes, expected ' + expectedBytes + ' after gunzip)');
+  }
+  async function verifySha(bytes, expected, name) {
+    if (!expected) return;
+    if (!(window.crypto && crypto.subtle && crypto.subtle.digest)) return;
+    var digest = await crypto.subtle.digest('SHA-256', bytes);
+    var view = new Uint8Array(digest);
+    var hex = '';
+    for (var i = 0; i < view.length; i++) hex += ('0' + view[i].toString(16)).slice(-2);
+    if (hex !== expected) throw new Error(name + ': SHA-256 mismatch');
+  }
+  function boot(parts) {
+    if (booting) return;
+    booting = true;
+    var total = 0;
+    for (var i = 0; i < parts.length; i++) total += parts[i].length;
+    if (total !== MANIFEST.totalBytes) {
+      booting = false;
+      throw new Error('Reassembled size mismatch: got ' + total + ', expected ' + MANIFEST.totalBytes);
+    }
+    setProgress(parts.length, parts.length);
+    setStatus('Reassembled ' + (total / 1048576).toFixed(1) + ' MiB. Starting OMORI...');
+    var blob = new Blob(parts, { type: 'text/html' });
+    var url = URL.createObjectURL(blob);
+    location.replace(url);
+  }
+  async function loadChunks(fetchBlob, label, concurrency) {
+    var totalChunks = MANIFEST.parts.length;
+    var parts = new Array(totalChunks);
+    var done = 0;
+    var next = 0;
+    async function worker() {
+      while (true) {
+        var i = next++;
+        if (i >= totalChunks) return;
+        var spec = MANIFEST.parts[i];
+        setStatus(label + ' chunk ' + (i + 1) + ' of ' + totalChunks + '...');
+        var bytes = await decodeChunk(await fetchBlob(i, spec), spec.bytes, spec.file);
+        await verifySha(bytes, spec.sha256, spec.file);
+        parts[i] = bytes;
+        done++;
+        setProgress(done, totalChunks);
+      }
+    }
+    var workers = [];
+    var count = Math.min(concurrency || 1, totalChunks);
+    for (var w = 0; w < count; w++) workers.push(worker());
+    await Promise.all(workers);
+    boot(parts);
+  }
+  function loadAuto() {
+    return loadChunks(async function (i, spec) {
+      var res = await fetch(spec.file);
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + spec.file);
+      return res.blob();
+    }, 'Loading', 4);
+  }
+  function loadPicked(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return Promise.resolve();
+    var byName = {};
+    files.forEach(function (f) { byName[String(f.name || '').toLowerCase()] = f; });
+    var missing = [];
+    for (var i = 0; i < MANIFEST.parts.length; i++) {
+      var base = MANIFEST.parts[i].file.split('/').pop().toLowerCase();
+      if (!byName[base]) missing.push(base);
+    }
+    if (missing.length) {
+      return Promise.reject(new Error('Missing chunk file(s): ' + missing.slice(0, 4).join(', ') + (missing.length > 4 ? '...' : '')));
+    }
+    return loadChunks(function (i, spec) {
+      return byName[spec.file.split('/').pop().toLowerCase()];
+    }, 'Reading selected', 4);
+  }
+  pickerEl.addEventListener('change', function () {
+    loadPicked(pickerEl.files).catch(function (e) {
+      showManual('Load failed: ' + (e && e.message ? e.message : String(e)));
+    });
+  });
+  document.addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      loadPicked(e.dataTransfer.files).catch(function (err) {
+        showManual('Load failed: ' + (err && err.message ? err.message : String(err)));
+      });
+    }
+  });
+
+  if (location.protocol === 'file:') {
+    setProgress(0, MANIFEST.parts.length);
+    showManual('This page was opened from disk. Browsers block automatic loading of local files, so pick all chunk files below. To load automatically, serve this folder over HTTP (for example: python -m http.server).');
+  } else {
+    loadAuto().catch(function (e) {
+      showManual('Automatic load failed: ' + (e && e.message ? e.message : String(e)) + ' - you can pick the chunk files below, or serve the folder over HTTP.');
+    });
+  }
+})();
+</script>
+</body>
+</html>
