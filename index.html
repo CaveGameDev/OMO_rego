@@ -93,8 +93,17 @@ h1{margin:0 0 16px;font-size:20px;letter-spacing:.08em}
     }
     setProgress(parts.length, parts.length);
     setStatus('Reassembled ' + (total / 1048576).toFixed(1) + ' MiB. Starting OMORI...');
-    var blob = new Blob(parts, { type: 'text/html' });
+    // Append a tiny cleanup script. When the reconstructed page loads it
+    // revokes its own blob URL so the 300+ MiB reassembled HTML blob can be
+    // freed instead of staying in memory beside the running game.
+    var cleanup = new TextEncoder().encode('<script>(function(){try{if(location.protocol!=="blob:")return;var u=location.href;function r(){try{URL.revokeObjectURL(u)}catch(e){}}if(document.readyState==="complete"){setTimeout(r,0)}else{window.addEventListener("load",function(){setTimeout(r,0)},{once:true})}}catch(e){}})();<\/script>');
+    var blob = new Blob(parts.concat([cleanup]), { type: 'text/html' });
+    // Blob snapshots the bytes, so release the decoded chunk buffers now.
+    // This also keeps the loader page small if the browser keeps it in bfcache.
+    for (var p = 0; p < parts.length; p++) parts[p] = null;
+    parts.length = 0;
     var url = URL.createObjectURL(blob);
+    blob = null;
     location.replace(url);
   }
   async function loadChunks(fetchBlob, label, concurrency) {
@@ -123,9 +132,20 @@ h1{margin:0 0 16px;font-size:20px;letter-spacing:.08em}
   }
   function loadAuto() {
     return loadChunks(async function (i, spec) {
-      var res = await fetch(spec.file);
-      if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + spec.file);
-      return res.blob();
+      var lastErr = null;
+      for (var attempt = 0; attempt < 4; attempt++) {
+        try {
+          var url = attempt ? spec.file + (spec.file.indexOf('?') >= 0 ? '&' : '?') + 'retry=' + attempt : spec.file;
+          var res = await fetch(url);
+          if (res.ok) return await res.blob();
+          lastErr = new Error('HTTP ' + res.status + ' for ' + spec.file);
+          if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) break;
+        } catch (e) {
+          lastErr = e;
+        }
+        await new Promise(function (resolve) { setTimeout(resolve, 400 * (attempt + 1)); });
+      }
+      throw lastErr || new Error('Failed to load ' + spec.file);
     }, 'Loading', 4);
   }
   function loadPicked(fileList) {
@@ -160,12 +180,13 @@ h1{margin:0 0 16px;font-size:20px;letter-spacing:.08em}
     }
   });
 
-  if (location.protocol === 'file:') {
+  var partsAreRemote = MANIFEST.parts[0].file.indexOf('https://') === 0 || MANIFEST.parts[0].file.indexOf('http://') === 0;
+  if (location.protocol === 'file:' && !partsAreRemote) {
     setProgress(0, MANIFEST.parts.length);
     showManual('This page was opened from disk. Browsers block automatic loading of local files, so pick all chunk files below. To load automatically, serve this folder over HTTP (for example: python -m http.server).');
   } else {
     loadAuto().catch(function (e) {
-      showManual('Automatic load failed: ' + (e && e.message ? e.message : String(e)) + ' - you can pick the chunk files below, or serve the folder over HTTP.');
+      showManual('Automatic load failed: ' + (e && e.message ? e.message : String(e)) + ' - check your connection, or pick the chunk files below.');
     });
   }
 })();
